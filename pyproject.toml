@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "incident-report-kit"
+version = "0.1.0"
+description = "Turn an incident JSON file into a clean IR report (Markdown/HTML): timeline, MTTD/MTTR, P1-P4 priority, defanged IOCs, ATT&CK kill chain and NIST 800-61 playbook."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Prem Lawand" }]
+requires-python = ">=3.9"
+keywords = ["incident-response", "dfir", "soc", "mitre-attack", "nist"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Security",
+  "Environment :: Console",
+]
+
+[project.scripts]
+incident-report-kit = "incident_report_kit.cli:main"
+
+[tool.setuptools]
+packages = ["incident_report_kit"]

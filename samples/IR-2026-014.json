@@ -1,0 +1,48 @@
+{
+  "id": "IR-2026-014",
+  "title": "RDP brute force leading to credential theft on WS-FIN-07",
+  "type": "malware",
+  "status": "resolved",
+  "impact": "high",
+  "urgency": "critical",
+  "handler": "SOC L2 - Prem Lawand",
+  "reporter": "SIEM rule WIN-002",
+  "summary": "An internet-exposed RDP port on a finance workstation was password-sprayed. One weak account (it.support) was guessed, the attacker ran a PowerShell download cradle, dumped credentials with Mimikatz and created a backdoor admin account. The host was isolated 41 minutes after first access; no evidence of lateral movement or data exfiltration was found.",
+  "assets": ["WS-FIN-07.corp.local (finance workstation, user: priya)", "Account it.support (local admin)", "Account support_bk (created by attacker)"],
+  "timeline": [
+    {"time": "2026-11-20T02:10:00Z", "event": "Password spray from 185.220.101.45 against 12 accounts over RDP", "source": "Security 4625", "milestone": "start"},
+    {"time": "2026-11-20T02:14:30Z", "event": "Successful RDP logon as it.support", "source": "Security 4624"},
+    {"time": "2026-11-20T02:16:00Z", "event": "PowerShell download cradle fetches a.ps1 from 45.142.212.61", "source": "Security 4688"},
+    {"time": "2026-11-20T02:19:00Z", "event": "Mimikatz sekurlsa::logonpasswords executed", "source": "Security 4688"},
+    {"time": "2026-11-20T02:19:40Z", "event": "SIEM raises critical alert, on-call analyst paged", "source": "SIEM", "milestone": "detected"},
+    {"time": "2026-11-20T02:22:30Z", "event": "Backdoor account support_bk added to Administrators", "source": "Security 4720/4732"},
+    {"time": "2026-11-20T02:51:00Z", "event": "Host isolated via EDR, it.support disabled, RDP closed at firewall", "source": "SOC", "milestone": "contained"},
+    {"time": "2026-11-20T09:30:00Z", "event": "Host re-imaged, all local admin passwords rotated (LAPS)", "source": "IT", "milestone": "resolved"}
+  ],
+  "iocs": [
+    {"type": "ipv4", "value": "185.220.101.45", "note": "RDP password spray source"},
+    {"type": "url", "value": "http://45.142.212.61/a.ps1", "note": "stage 2 PowerShell"},
+    {"type": "sha256", "value": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "note": "p.exe (Mimikatz build)"},
+    {"type": "account", "value": "support_bk", "note": "attacker-created admin"}
+  ],
+  "mitre": [
+    {"id": "T1110.003", "evidence": "12 accounts tried from one IP in 4 minutes"},
+    {"id": "T1133", "evidence": "RDP open to the internet"},
+    {"id": "T1059.001", "evidence": "IEX (New-Object Net.WebClient).DownloadString"},
+    {"id": "T1003.001", "evidence": "sekurlsa::logonpasswords"},
+    {"id": "T1136", "evidence": "net user support_bk /add"},
+    {"id": "T1070.001", "evidence": "Security log cleared (1102)"}
+  ],
+  "root_cause": "RDP (3389/tcp) was exposed to the internet by a temporary firewall rule that was never removed, and the it.support account had a weak password with no MFA or lockout.",
+  "actions_done": [
+    "Isolate affected hosts from the network via EDR",
+    "Block C2 domains/IPs at firewall, proxy and DNS",
+    "Remove persistence (services, tasks, run keys) on every affected host",
+    "Re-image hosts that cannot be fully cleaned"
+  ],
+  "lessons_learned": [
+    "Temporary firewall rules need an owner and an expiry date (now audited weekly with fw-rule-auditor)",
+    "Enable account lockout and MFA for all remote access",
+    "Deploy LAPS so local admin passwords are unique per host"
+  ]
+}

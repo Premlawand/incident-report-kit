@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>IR-2026-014 RDP brute force leading to credential theft on WS-FIN-07</title><style>
+body{font:15px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f2933;max-width:980px;margin:32px auto;padding:0 20px}
+h1{font-size:26px;margin-bottom:4px}h2{font-size:18px;border-bottom:2px solid #e4e7eb;padding-bottom:4px;margin-top:32px}
+.badge{display:inline-block;color:#fff;border-radius:6px;padding:2px 10px;font-weight:700}
+.meta{color:#616e7c}.cards{display:flex;gap:12px;flex-wrap:wrap}.card{flex:1;min-width:150px;border:1px solid #e4e7eb;border-radius:8px;padding:10px 14px}
+.card b{display:block;font-size:20px}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid #e4e7eb;text-align:left;padding:6px 8px;vertical-align:top}th{background:#f5f7fa}
+code{background:#f5f7fa;padding:1px 4px;border-radius:4px}.ms{background:#fff3c4;border-radius:4px;padding:0 4px;font-size:12px}
+.chain span{display:inline-block;background:#eef2ff;border:1px solid #c7d2fe;border-radius:14px;padding:2px 10px;margin:2px}
+li.done{color:#616e7c;text-decoration:line-through}footer{margin-top:40px;color:#9aa5b1;font-size:12px}
+@media print{body{margin:0}}
+</style></head><body>
+<h1>RDP brute force leading to credential theft on WS-FIN-07</h1><p class='meta'>Incident IR-2026-014 &middot; malware &middot; status resolved &middot; handler SOC L2 - Prem Lawand</p>
+<p><span class='badge' style='background:#d7263d'>P1</span> impact <b>high</b> &times; urgency <b>critical</b> &middot; respond in 15 min, update every 1 h</p>
+<h2>Executive summary</h2><p>An internet-exposed RDP port on a finance workstation was password-sprayed. One weak account (it.support) was guessed, the attacker ran a PowerShell download cradle, dumped credentials with Mimikatz and created a backdoor admin account. The host was isolated 41 minutes after first access; no evidence of lateral movement or data exfiltration was found.</p>
+<h2>Key metrics</h2><div class='cards'><div class='card'>Time to detect<b>9m</b></div><div class='card'>Time to contain<b>31m</b></div><div class='card'>Time to resolve<b>7h 10m</b></div><div class='card'>Dwell time<b>41m</b></div></div>
+<h2>Affected assets</h2><ul><li>WS-FIN-07.corp.local (finance workstation, user: priya)</li><li>Account it.support (local admin)</li><li>Account support_bk (created by attacker)</li></ul>
+<h2>Timeline (UTC)</h2><table><tr><th>Time</th><th>Offset</th><th>Event</th><th>Source</th></tr>
+<tr><td>2026-11-20 02:10</td><td>T+0m</td><td>Password spray from 185.220.101.45 against 12 accounts over RDP <span class='ms'>start</span></td><td>Security 4625</td></tr>
+<tr><td>2026-11-20 02:14</td><td>T+4m</td><td>Successful RDP logon as it.support</td><td>Security 4624</td></tr>
+<tr><td>2026-11-20 02:16</td><td>T+6m</td><td>PowerShell download cradle fetches a.ps1 from 45.142.212.61</td><td>Security 4688</td></tr>
+<tr><td>2026-11-20 02:19</td><td>T+9m</td><td>Mimikatz sekurlsa::logonpasswords executed</td><td>Security 4688</td></tr>
+<tr><td>2026-11-20 02:19</td><td>T+9m</td><td>SIEM raises critical alert, on-call analyst paged <span class='ms'>detected</span></td><td>SIEM</td></tr>
+<tr><td>2026-11-20 02:22</td><td>T+12m</td><td>Backdoor account support_bk added to Administrators</td><td>Security 4720/4732</td></tr>
+<tr><td>2026-11-20 02:51</td><td>T+41m</td><td>Host isolated via EDR, it.support disabled, RDP closed at firewall <span class='ms'>contained</span></td><td>SOC</td></tr>
+<tr><td>2026-11-20 09:30</td><td>T+7h 20m</td><td>Host re-imaged, all local admin passwords rotated (LAPS) <span class='ms'>resolved</span></td><td>IT</td></tr>
+</table>
+<h2>MITRE ATT&amp;CK</h2><p class='chain'><span>Initial Access</span> &rarr; <span>Execution</span> &rarr; <span>Persistence</span> &rarr; <span>Defense Evasion</span> &rarr; <span>Credential Access</span></p>
+<table><tr><th>Tactic</th><th>Technique</th><th>Evidence</th></tr><tr><td>Initial Access</td><td><a href='https://attack.mitre.org/techniques/T1133/'>T1133</a> External Remote Services</td><td>RDP open to the internet</td></tr><tr><td>Execution</td><td><a href='https://attack.mitre.org/techniques/T1059/001/'>T1059.001</a> PowerShell</td><td>IEX (New-Object Net.WebClient).DownloadString</td></tr><tr><td>Persistence</td><td><a href='https://attack.mitre.org/techniques/T1136/'>T1136</a> Create Account</td><td>net user support_bk /add</td></tr><tr><td>Defense Evasion</td><td><a href='https://attack.mitre.org/techniques/T1070/001/'>T1070.001</a> Clear Windows Event Logs</td><td>Security log cleared (1102)</td></tr><tr><td>Credential Access</td><td><a href='https://attack.mitre.org/techniques/T1110/003/'>T1110.003</a> Password Spraying</td><td>12 accounts tried from one IP in 4 minutes</td></tr><tr><td>Credential Access</td><td><a href='https://attack.mitre.org/techniques/T1003/001/'>T1003.001</a> LSASS Memory</td><td>sekurlsa::logonpasswords</td></tr></table>
+<h2>Indicators of compromise</h2><table><tr><th>Type</th><th>Value (defanged)</th><th>Note</th></tr><tr><td>ipv4</td><td><code>185[.]220[.]101[.]45</code></td><td>RDP password spray source</td></tr><tr><td>url</td><td><code>hxxp://45[.]142[.]212[.]61/a[.]ps1</code></td><td>stage 2 PowerShell</td></tr><tr><td>sha256</td><td><code>e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</code></td><td>p.exe (Mimikatz build)</td></tr><tr><td>account</td><td><code>support_bk</code></td><td>attacker-created admin</td></tr></table>
+<h2>Root cause</h2><p>RDP (3389/tcp) was exposed to the internet by a temporary firewall rule that was never removed, and the it.support account had a weak password with no MFA or lockout.</p>
+<h2>Response playbook (NIST SP 800-61)</h2>
+<h3>Containment</h3><ul><li class='done'>&#9745; Isolate affected hosts from the network via EDR</li><li class='done'>&#9745; Block C2 domains/IPs at firewall, proxy and DNS</li><li class=''>&#9744; Collect memory and triage image before re-imaging</li></ul>
+<h3>Eradication</h3><ul><li class='done'>&#9745; Remove persistence (services, tasks, run keys) on every affected host</li><li class=''>&#9744; Hunt for the hashes and C2 indicators across the estate</li><li class='done'>&#9745; Re-image hosts that cannot be fully cleaned</li></ul>
+<h3>Recovery</h3><ul><li class=''>&#9744; Restore data from known-good backups</li><li class=''>&#9744; Return hosts to the network under heightened monitoring</li></ul>
+<h3>Lessons learned</h3><ul><li class=''>&#9744; Check why EDR/AV did not block the initial execution</li><li class=''>&#9744; Add detections for the observed TTPs</li></ul>
+<h2>Lessons learned</h2><ul><li>Temporary firewall rules need an owner and an expiry date (now audited weekly with fw-rule-auditor)</li><li>Enable account lockout and MFA for all remote access</li><li>Deploy LAPS so local admin passwords are unique per host</li></ul>
+<footer>Generated 2026-12-04 22:17 with incident-report-kit &middot; TLP:AMBER unless stated otherwise</footer></body></html>
