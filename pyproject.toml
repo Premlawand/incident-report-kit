@@ -9,7 +9,7 @@ description = "Turn an incident JSON file into a clean IR report (Markdown/HTML)
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Prem Lawand" }]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 keywords = ["incident-response", "dfir", "soc", "mitre-attack", "nist"]
 classifiers = [
   "Programming Language :: Python :: 3",
